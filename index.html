@@ -1,4 +1,4 @@
-<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>D-Class Hub</title>
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="manifest" href="manifest.webmanifest"><title>D-Class Hub</title>
 <style>html,body{margin:0;height:100%;overflow:hidden;background:#15181a;font-family:sans-serif}#b{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);padding:16px 28px;font-size:18px;border:0;background:#e8651a;color:#fff}</style></head><body>
 <button id="b">Enter VR</button>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -135,4 +135,6 @@ R.setAnimationLoop(t=>{const dt=Math.min((t-prev)/1000,.033)||.016;prev=t;if(R.x
 let yaw=0,pitch=0;addEventListener('pointermove',e=>{if(e.buttons&&!R.xr.isPresenting){yaw-=e.movementX*.005;pitch=Math.max(-1.2,Math.min(1.2,pitch-e.movementY*.005));cam.rotation.set(pitch,yaw,0,'YXZ')}});
 R.domElement.style.touchAction='none';
 const b=document.getElementById('b');b.onclick=async()=>{try{const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});cam.rotation.set(0,0,0);R.xr.setReferenceSpaceType('local-floor');await R.xr.setSession(s);reset();b.hidden=true;s.addEventListener('end',()=>{b.hidden=false;cam.position.set(0,1.6,0);reset()})}catch(e){b.textContent='Open this in your headset browser'}};
+
+if(matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches&&navigator.xr)b.onclick();
 </script></body></html>
