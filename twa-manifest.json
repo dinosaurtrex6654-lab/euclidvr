@@ -1,0 +1,34 @@
+{
+ "packageId": "com.dinosaurtrex.euclidvr",
+ "host": "dinosaurtrex6654-lab.github.io",
+ "name": "Euclid VR",
+ "launcherName": "Euclid VR",
+ "display": "standalone",
+ "orientation": "default",
+ "themeColor": "#e8651a",
+ "navigationColor": "#000000",
+ "backgroundColor": "#15181a",
+ "enableNotifications": false,
+ "startUrl": "/euclidvr/",
+ "iconUrl": "https://dinosaurtrex6654-lab.github.io/euclidvr/icon.png",
+ "maskableIconUrl": "https://dinosaurtrex6654-lab.github.io/euclidvr/icon.png",
+ "webManifestUrl": "https://dinosaurtrex6654-lab.github.io/euclidvr/manifest.webmanifest",
+ "splashScreenFadeOutDuration": 300,
+ "signingKey": {
+  "path": "./android.keystore",
+  "alias": "android"
+ },
+ "appVersionCode": 1,
+ "appVersion": "1",
+ "shortcuts": [],
+ "generatorApp": "bubblewrap-cli",
+ "fallbackType": "customtabs",
+ "features": {},
+ "alphaDependencies": {
+  "enabled": false
+ },
+ "enableSiteSettingsShortcut": false,
+ "isMetaQuest": true,
+ "horizonOSAppMode": "immersive",
+ "minSdkVersion": 23
+}

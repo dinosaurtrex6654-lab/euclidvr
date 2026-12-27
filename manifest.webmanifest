@@ -1,0 +1,17 @@
+{
+ "name": "Euclid VR",
+ "short_name": "Euclid VR",
+ "start_url": "/euclidvr/",
+ "scope": "/euclidvr/",
+ "display": "standalone",
+ "background_color": "#15181a",
+ "theme_color": "#e8651a",
+ "icons": [
+  {
+   "src": "icon.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}
