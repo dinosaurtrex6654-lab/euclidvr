@@ -10,7 +10,7 @@ Models, all CC BY 4.0 (creativecommons.org/licenses/by/4.0), resized and re-shad
 - "Toilet" by Xill
   https://sketchfab.com/3d-models/toilet-24d1b493899d407780140688abae19bc
 Engine: three.js (MIT licence)
---><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="manifest" href="manifest.webmanifest"><title>D-Class Hub v6</title>
+--><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="manifest" href="manifest.webmanifest"><title>D-Class Hub v7</title>
 <style>html,body{margin:0;height:100%;overflow:hidden;background:#15181a;font-family:sans-serif}#b{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);padding:16px 28px;font-size:18px;border:0;background:#e8651a;color:#fff}</style></head><body>
 <button id="b">Enter VR</button>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -123,7 +123,7 @@ function step(dt){
 // Model: "Gilla vr player model OFFICIAL" by jlozano0137 (sketchfab.com/jlozano0137), CC-BY-4.0, tinted orange
 let me=null;const npcs=[];
 function rigged(src){const o=T.SkeletonUtils.clone(src),root=new T.Group();root.add(o);const b={};
- o.traverse(n=>{const m=n.name.match(/^(head|eye_L|upperarm_[LR]|lowerarm_[LR]|hand_[LR])_/);if(m)b[m[1]]=n;if(n.isMesh){n.frustumCulled=false}});
+ o.traverse(n=>{const m=n.name.match(/^(head|eye_L|upperarm_[LR]|lowerarm_[LR]|hand_[LR]|index1_[LR]|pinkie1_[LR])_/);if(m)b[m[1]]=n;if(n.isMesh){n.frustumCulled=false}});
  root.updateMatrixWorld(true);const hd=b.head.getWorldPosition(V()),e=b.eye_L.getWorldPosition(V()).sub(hd);
  o.rotation.y=-Math.atan2(0,1)-Math.atan2(e.x-(b.hand_L.getWorldPosition(V()).x>b.hand_R.getWorldPosition(V()).x?.01:-.01)*0,e.z);
  root.updateMatrixWorld(true);let min=1e9;o.traverse(n=>{if(n.isBone)min=Math.min(min,n.getWorldPosition(V()).y)});
@@ -152,12 +152,27 @@ function prop(data,size,spots,back){new T.GLTFLoader().parse(Uint8Array.from(ato
  for(const [x,y,z] of spots){const g=new T.Group();g.add(o.clone());g.rotation.y=back-have;g.position.set(x,y,z);S.add(g)}},e=>console.error(e))}
 prop(SINK,.62,[[-4,0,-13.5],[-2,0,-13.5],[0,0,-13.5]],Math.PI);
 prop(TOILET,.75,[[5.35,0,-12],[5.35,0,-10],[5.35,0,-8]],Math.PI/2);
+// knuckle-free palm walk: elbow down, forearm forward at a right angle, palm flat on the floor
+function walk(c,moving){c.root.position.set(c.pos.x,1,c.pos.z);
+ for(const n in c.rest){c.b[n].position.copy(c.rest[n][0]);c.b[n].quaternion.copy(c.rest[n][1])}c.root.updateMatrixWorld(true);
+ const W=n=>c.b[n].getWorldPosition(V()),palms=[],ry=c.root.rotation.y,fwd=V(Math.sin(ry),0,Math.cos(ry));
+ ['L','R'].forEach((s,i)=>{const u=c.b['upperarm_'+s],l=c.b['lowerarm_'+s],hn=c.b['hand_'+s],Lu=W('upperarm_'+s).distanceTo(W('lowerarm_'+s)),Lf=W('lowerarm_'+s).distanceTo(W('hand_'+s));
+  let a=.3,lift=0;if(moving){const p=((c.t/(Math.PI*2))+i*.5)%1;if(p<.6)a=-.1+p/.6*.8;else{const q=(p-.6)/.4;a=.7-q*.8;lift=Math.sin(q*Math.PI)}}
+  const dir=(y,z)=>V(0,y,0).addScaledVector(fwd,z),out=V(i?-1:1,0,0).applyQuaternion(c.root.quaternion).multiplyScalar(.22);
+  const el=W('upperarm_'+s).add(dir(-Math.cos(a),-Math.sin(a)).add(out).normalize().multiplyScalar(Lu));aim(u,l,el);
+  const e2=W('lowerarm_'+s),b=a-lift*.6;aim(l,hn,e2.clone().add(dir(-Math.sin(b),Math.cos(b)).multiplyScalar(Lf)));
+  if(c.b['index1_'+s]&&c.b['pinkie1_'+s]){const p0=W('hand_'+s),f=W('index1_'+s).add(W('pinkie1_'+s)).multiplyScalar(.5).sub(p0).normalize(),
+    n=f.clone().cross(W('index1_'+s).sub(W('pinkie1_'+s))).normalize();if(n.y>0)n.negate();
+   const basis=(x,y)=>{const z=x.clone().cross(y).normalize();return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,z.clone().cross(x),z))};
+   const q=basis(fwd,V(0,-1,0)).multiply(basis(f,n).invert()).multiply(hn.getWorldQuaternion(new T.Quaternion()));
+   hn.quaternion.copy(hn.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(q));hn.updateMatrixWorld(true)}
+  palms.push(W('hand_'+s).y-lift*.001)});
+ c.root.position.y+=.07-Math.min(...palms);c.root.updateMatrixWorld(true)}
 function ai(dt){for(const c of npcs){let moving=false;
   if(c.wait>0){c.wait-=dt;if(c.wait<=0)c.to.set(c.pos.x+(Math.random()-.5)*7,0,c.pos.z+(Math.random()-.5)*7)}
   else{const d=c.to.clone().sub(c.pos),l=d.length();if(l<.2)c.wait=1+Math.random()*3;else{d.divideScalar(l);const p=c.pos.clone().addScaledVector(d,dt*.9);p.y=.6;
     if(collide(p,.4))c.wait=.2;else{c.pos.set(p.x,0,p.z);moving=true;c.t+=dt*6;c.root.rotation.y=Math.atan2(d.x,d.z)}}}
-  c.root.position.set(c.pos.x,.95+(moving?Math.abs(Math.sin(c.t))*.06:0),c.pos.z);c.root.updateMatrixWorld(true);
-  pose(c,[-1,1].map((s,i)=>{const w=moving?Math.sin(c.t+i*Math.PI):0;return c.root.localToWorld(V(-s*.38,-.68+Math.max(0,w)*.18,.22+w*.25))}))}}
+  walk(c,moving)}}
 function drawMe(){if(!me)return;const on=R.xr.isPresenting;me.root.visible=on;body.visible=false;if(!on)return;
  const p=world(cam.position);me.root.position.copy(p);me.root.position.y-=.08;me.root.rotation.y=body.rotation.y;me.root.updateMatrixWorld(true);
  pose(me,['L','R'].map((s,i)=>{const h=hands.find(h=>h.src&&h.src.handedness===(i?'right':'left'));if(!h||!h.on)return null;h.m.visible=false;return h.p}));
