@@ -13,7 +13,7 @@ Models, all CC BY 4.0 (creativecommons.org/licenses/by/4.0), resized and re-shad
 - "Toilet" by Xill
   https://sketchfab.com/3d-models/toilet-24d1b493899d407780140688abae19bc
 Engine: three.js (MIT licence)
---><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="manifest" href="manifest.webmanifest"><title>D-Class Hub v25</title>
+--><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="manifest" href="manifest.webmanifest"><title>D-Class Hub v26</title>
 <style>html,body{margin:0;height:100%;overflow:hidden;background:#15181a;font-family:sans-serif}#b{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);padding:16px 28px;font-size:18px;border:0;background:#e8651a;color:#fff}</style></head><body>
 <button id="b">Enter VR</button>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -93,7 +93,7 @@ for(let i=0;i<9;i++){box(18+i,1.19,-5.2,.7,.06,.5,dark,false);box(18+i,1.22,-5.2
 sign('ONE TRAY PER SUBJECT',22,2.4,-6.78);
 // hub
 for(const [x,z] of [[-9,0],[9,-6],[9,6],[0,8]]){box(x,.75,z,1.6,.1,1.6,steel);box(x,.35,z,.2,.7,.2,metal);for(const s of [-1.3,1.3])box(x+s,.25,z,.5,.5,1.6,metal)}
-box(-7.5,1.9,-12.77,3.4,1.5,.08,dark,false);sign('OBEY ALL STAFF',-7.5,2.2,-12.72);sign('TESTING AT 0800',-7.5,1.7,-12.72);sign('VERSION 25',-7.5,1.32,-12.72);
+box(-7.5,1.9,-12.77,3.4,1.5,.08,dark,false);sign('OBEY ALL STAFF',-7.5,2.2,-12.72);sign('TESTING AT 0800',-7.5,1.7,-12.72);sign('VERSION 26',-7.5,1.32,-12.72);
 box(12.7,1.5,-4,.15,.7,.5,red,false);
 // washroom
 for(const x of [-4,-2,0]){box(x,.6,-20.5,.7,.9,.55,white).visible=false;box(x,1.8,-20.77,.8,1,.02,M(0x9fc4d0),false)}
@@ -175,16 +175,28 @@ function marmoset(){const g=new T.Group(),dec=(s,C)=>new C(Uint8Array.from(atob(
  const geo=new T.BufferGeometry(),att=(n,a,k)=>geo.setAttribute(n,new T.BufferAttribute(a,k));
  att('position',dec(MM.p,Float32Array),3);att('uv',dec(MM.u,Float32Array),2);att('skinIndex',new Uint16Array(dec(MM.i,Uint8Array)),4);att('skinWeight',dec(MM.w,Float32Array),4);
  geo.setIndex(new T.BufferAttribute(dec(MM.f,Uint16Array),1));geo.computeVertexNormals();
+ // a second shape with the jaw dropped, blended in while you talk
+ {const a=geo.attributes.position,d=new Float32Array(a.count*3),s=(p,q,v)=>{const t=Math.max(0,Math.min(1,(v-p)/(q-p)));return t*t*(3-2*t)};
+  for(let i=0;i<a.count;i++){const x=a.getX(i),y=a.getY(i),z=a.getZ(i);d[i*3+1]=-.03*(1-s(0.157-.008,0.157+.002,y))*s(.075,.11,y)*(1-s(.04,.085,Math.abs(x)))*s(.02,.07,z)}
+  geo.morphAttributes.position=[new T.BufferAttribute(d,3)];geo.morphTargetsRelative=true}
  const map=new T.TextureLoader().load(MM.t);map.flipY=false;
- const mesh=new T.SkinnedMesh(geo,new T.MeshPhongMaterial({map,shininess:4,specular:0x111111,emissive:0x222222,emissiveMap:map,skinning:true}));
+ const mesh=new T.SkinnedMesh(geo,new T.MeshPhongMaterial({map,shininess:4,specular:0x111111,emissive:0x222222,emissiveMap:map,skinning:true,morphTargets:true}));
+ mesh.updateMorphTargets();
  mesh.frustumCulled=false;g.add(mesh);g.updateMatrixWorld(true);mesh.bind(new T.Skeleton(list));
+ // mouth inside and pop-out eyes, both invisible until you make noise
+ const face=new T.Group();face.name='face';face.position.set(0,0,0).sub(V().fromArray(MM.at.head));B.head.add(face);
+ const Z=[[0.2539, 0.2588, 0.2619, 0.2642, 0.2656, 0.2667, 0.2667, 0.2661, 0.2646, 0.2627, 0.2601, 0.2559, 0.2502], [0.2567, 0.2609, 0.2639, 0.2661, 0.2674, 0.2685, 0.2684, 0.2677, 0.2664, 0.2644, 0.2619, 0.2582, 0.253], [0.2565, 0.2602, 0.2629, 0.265, 0.2659, 0.2664, 0.2665, 0.2663, 0.2655, 0.2638, 0.2615, 0.2583, 0.254], [0.2534, 0.2571, 0.2604, 0.2625, 0.2637, 0.2645, 0.2648, 0.2642, 0.2632, 0.2614, 0.2589, 0.2551, 0.2504], [0.2502, 0.2544, 0.2578, 0.26, 0.2615, 0.2623, 0.2626, 0.262, 0.2609, 0.2587, 0.256, 0.2519, 0.2468], [0.2466, 0.2511, 0.2549, 0.2572, 0.2592, 0.26, 0.2601, 0.2595, 0.2584, 0.2562, 0.2528, 0.2487, 0.243], [0.2425, 0.2478, 0.2516, 0.2542, 0.2565, 0.2575, 0.2576, 0.2571, 0.2557, 0.253, 0.2495, 0.245, 0.2389]],patch=(c,r0,r1,w,lift)=>{const q=new T.PlaneGeometry(1,1,12,6),a=q.attributes.position;for(let j=0;j<7;j++)for(let i=0;i<13;i++){const u=i/6-1,t=r0+(r1-r0)*j/6,round=Math.sqrt(Math.max(0,1-u*u*.93)),k=j*13+i,row=Math.min(6,Math.round(t*round*6));a.setXYZ(k,u*.042*w,0.157-t*round*.045,Z[row][i]+lift)}
+   const m=new T.Mesh(q,new T.MeshBasicMaterial({color:c,side:T.DoubleSide}));m.frustumCulled=false;return m};
+ const mouth=new T.Group();mouth.name='mouth';mouth.add(patch(0x1a0506,0,1,1,.012),patch(0xe8e2d0,0,.16,.8,.0137),patch(0x8a3038,.62,.9,.55,.0137));face.add(mouth);
+ const ball=new T.SphereGeometry(1,16,12);for(const s of [1,-1]){const e=new T.Group();e.name='pop';e.position.set(s*0.035,0.246,0.205-.008);
+  const add=(c,r,z)=>{const m=new T.Mesh(ball,new T.MeshPhongMaterial({color:c,shininess:90,emissive:c,emissiveIntensity:.15}));m.scale.setScalar(r);m.position.z=z;e.add(m)};add(0xf2ede4,.021,0);add(0x6b4320,.0105,.0148);add(0x080504,.006,.0215);face.add(e)}
  // jumpsuit collar: a band round the neck with two folded points at the front
  const cm=new T.MeshPhongMaterial({color:0xe85d10,shininess:6,emissive:0x2a1004,side:T.DoubleSide}),col=new T.Group();col.position.set(0,.085-MM.at.spine[1],-.035-MM.at.spine[2]);col.rotation.x=.3;B.spine.add(col);
  const band=new T.Mesh(new T.TorusGeometry(.182,.036,10,32),cm);band.rotation.x=Math.PI/2;band.scale.y=.92;col.add(band);
  for(const s of [-1,1]){const t=new T.Shape();t.moveTo(s*.035,.035);t.lineTo(s*.15,.02);t.lineTo(s*.13,-.085);t.lineTo(s*.035,.035);const f=new T.Mesh(new T.ExtrudeGeometry(t,{depth:.014,bevelEnabled:false}),cm);f.position.set(0,-.005,.178);f.rotation.x=-.35;col.add(f)}
  col.traverse(n=>n.frustumCulled=false);return g}
 (gl=>{
- me=rigged(gl.scene);me.b.head.userData.hide=true;
+ me=rigged(gl.scene);me.face=me.root.getObjectByName('face');me.face.visible=false;me.b.head.userData.hide=true;
  // your own body has no head, so nothing gets in front of your eyes
  me.root.traverse(n=>{if(n.isSkinnedMesh){n.userData.full=n.geometry;const geo=n.geometry.clone(),ix=geo.index.array,si=geo.attributes.skinIndex,sw=geo.attributes.skinWeight,hi=n.skeleton.bones.findIndex(b=>b.name==='head_'),head=v=>{let t=0;for(let j=0;j<4;j++)if(si.array[v*4+j]===hi)t+=sw.array[v*4+j];return t>.4},keep=[];
   for(let i=0;i<ix.length;i+=3)if(!head(ix[i])&&!head(ix[i+1])&&!head(ix[i+2]))keep.push(ix[i],ix[i+1],ix[i+2]);geo.setIndex(keep);n.geometry=geo}});
@@ -238,9 +250,9 @@ function doorTick(dt){for(const d of doors){const near=p=>Math.hypot(p.x-d.x,p.z
 // dorm mirror: it shows your whole body, head included
 const mirror=new T.Reflector(new T.PlaneGeometry(2.4,1.9),{textureWidth:768,textureHeight:608,color:0x9aa0a4,clipBias:.003});mirror.position.set(7.5,1.15,-12.77);S.add(mirror);
 for(const [x,y,w,h] of [[7.5,2.14,2.6,.1],[7.5,.16,2.6,.1],[6.25,1.15,.1,2.08],[8.75,1.15,.1,2.08]])box(x,y,-12.76,w,h,.08,dark,false);
-const reflect=mirror.onBeforeRender;mirror.onBeforeRender=function(...args){const swapped=[];if(me)me.root.traverse(n=>{if(n.userData.full){swapped.push([n,n.geometry]);n.geometry=n.userData.full}});reflect.apply(this,args);for(const [n,g] of swapped)n.geometry=g};
+const reflect=mirror.onBeforeRender;mirror.onBeforeRender=function(...args){const swapped=[];if(me)me.root.traverse(n=>{if(n.userData.full){swapped.push([n,n.geometry]);n.geometry=n.userData.full}});if(me)me.face.visible=true;reflect.apply(this,args);if(me)me.face.visible=false;for(const [n,g] of swapped)n.geometry=g};
 const small=new T.Reflector(new T.PlaneGeometry(.5,.68),{textureWidth:384,textureHeight:512,color:0x9aa0a4,clipBias:.003});small.visible=false;S.add(small);
-const reflect2=small.onBeforeRender;small.onBeforeRender=function(...args){const swapped=[];if(me)me.root.traverse(n=>{if(n.userData.full){swapped.push([n,n.geometry]);n.geometry=n.userData.full}});reflect2.apply(this,args);for(const [n,g] of swapped)n.geometry=g};
+const reflect2=small.onBeforeRender;small.onBeforeRender=function(...args){const swapped=[];if(me)me.root.traverse(n=>{if(n.userData.full){swapped.push([n,n.geometry]);n.geometry=n.userData.full}});if(me)me.face.visible=true;reflect2.apply(this,args);if(me)me.face.visible=false;for(const [n,g] of swapped)n.geometry=g};
 function cellMirror(){const p=world(cam.position);let best=null,d=3.5;for(const q of cells){const l=Math.hypot(p.x-q.m[0],p.z-q.m[2]);if(l<d){d=l;best=q}}
  small.visible=!!best;if(best){const [x,y,z,r]=best.m;small.position.set(x+Math.sin(r)*.022,y,z+Math.cos(r)*.022);small.rotation.y=r}}
 function ai(dt){for(const c of npcs){let moving=false;
@@ -257,6 +269,16 @@ function handPose(s,q,curl){const b=me.b,hn=b['hand_'+s],W=n=>b[n].getWorldPosit
  const palm=axes()[1];
  [['index',[.9,1.2,.9]],['pinkie',[1,1.2,.9]],['thumb',[.9,1.2,.9]]].forEach(([name,ang],k)=>{const axis=W(name+'2_'+s).sub(W(name+'1_'+s)).normalize().cross(palm).normalize();
   ang.forEach((a,j)=>{const o=b[name+(j+1)+'_'+s];turn(o,new T.Quaternion().setFromAxisAngle(axis,a*curl[k]).multiply(o.getWorldQuaternion(new T.Quaternion())))})})}
+// your microphone drives the mouth: talking opens it, shouting opens it a bit more and pops the eyes
+let mic=null,buf=null,jaw=0,bulge=0;
+async function listen(){if(mic||!ac)return;try{const s=await navigator.mediaDevices.getUserMedia({audio:{autoGainControl:false,noiseSuppression:true,echoCancellation:true}});mic=ac.createAnalyser();mic.fftSize=1024;buf=new Float32Array(mic.fftSize);ac.createMediaStreamSource(s).connect(mic)}catch(e){console.log('no microphone',e)}}
+const TALK=.025,SCREAM=.22; // loudness levels: raise SCREAM if talking pops your eyes
+function voice(){if(!me)return;let v=0;if(mic){mic.getFloatTimeDomainData(buf);for(const s of buf)v+=s*s;v=Math.sqrt(v/buf.length)}
+ const scream=v>SCREAM,open=scream?1.3:v>TALK?.3+.7*Math.min(1,(v-TALK)/(SCREAM-TALK)*1.6):0;
+ jaw+=(open-jaw)*(open>jaw?.55:.25);bulge+=((scream?1:0)-bulge)*.3;
+ me.root.traverse(n=>{if(n.morphTargetInfluences)n.morphTargetInfluences[0]=jaw;if(n.name==='mouth'){n.visible=jaw>.08}if(n.name==='pop'){n.visible=bulge>.05;n.scale.setScalar(.5+bulge*.75);n.userData.z=n.userData.z===undefined?n.position.z:n.userData.z;n.position.z=n.userData.z+bulge*.014}});
+ // the patch grows downward from the top lip
+ me.root.traverse(n=>{if(n.name==='mouth')for(const m of n.children){const a=m.geometry.attributes.position;m.userData.y=m.userData.y||Array.from({length:a.count},(_,i)=>a.getY(i));for(let i=0;i<a.count;i++)a.setY(i,0.157-(0.157-m.userData.y[i])*jaw*.9);a.needsUpdate=true}})}
 function drawMe(){if(!me)return;const on=R.xr.isPresenting;me.root.visible=on;body.visible=false;if(!on)return;
  const p=world(cam.position);me.root.position.copy(p);me.root.position.y-=.18;me.root.rotation.y=body.rotation.y;me.root.position.x-=Math.sin(body.rotation.y)*.14;me.root.position.z-=Math.cos(body.rotation.y)*.14;me.root.updateMatrixWorld(true);
  pose(me,['L','R'].map((s,i)=>{const h=hands.find(h=>h.src&&h.src.handedness===(i?'right':'left'));if(!h||!h.on)return null;h.m.visible=false;return h.p}));
@@ -265,11 +287,11 @@ function drawMe(){if(!me)return;const on=R.xr.isPresenting;me.root.visible=on;bo
   handPose(side==='left'?'L':'R',h.ray.getWorldQuaternion(new T.Quaternion()),h.curl)});
 }
 const last=V();let prev=0;
-R.setAnimationLoop(t=>{const dt=Math.min((t-prev)/1000,.033)||.016;prev=t;if(R.xr.isPresenting)step(dt);mirror.visible=world(cam.position).distanceTo(mirror.position)<10;cellMirror();doorTick(dt);ai(dt);drawMe();R.render(S,cam)});
+R.setAnimationLoop(t=>{const dt=Math.min((t-prev)/1000,.033)||.016;prev=t;if(R.xr.isPresenting)step(dt);mirror.visible=world(cam.position).distanceTo(mirror.position)<10;cellMirror();doorTick(dt);voice();ai(dt);drawMe();R.render(S,cam)});
 // drag to look around without a headset
 let yaw=0,pitch=0;addEventListener('pointermove',e=>{if(e.buttons&&!R.xr.isPresenting){yaw-=e.movementX*.005;pitch=Math.max(-1.2,Math.min(1.2,pitch-e.movementY*.005));cam.rotation.set(pitch,yaw,0,'YXZ')}});
 R.domElement.style.touchAction='none';
-const b=document.getElementById('b');b.onclick=async()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});cam.rotation.set(0,0,0);R.xr.setReferenceSpaceType('local-floor');await R.xr.setSession(s);reset();b.hidden=true;s.addEventListener('end',()=>{b.hidden=false;cam.position.set(0,1.6,0);reset()})}catch(e){b.textContent='Open this in your headset browser'}};
+const b=document.getElementById('b');b.onclick=async()=>{try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume();await listen();const s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});cam.rotation.set(0,0,0);R.xr.setReferenceSpaceType('local-floor');await R.xr.setSession(s);reset();b.hidden=true;s.addEventListener('end',()=>{b.hidden=false;cam.position.set(0,1.6,0);reset()})}catch(e){b.textContent='Open this in your headset browser'}};
 
 if(matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches&&navigator.xr)b.onclick();
 </script></body></html>
