@@ -13,7 +13,7 @@ Models, all CC BY 4.0 (creativecommons.org/licenses/by/4.0), resized and re-shad
 - "Toilet" by Xill
   https://sketchfab.com/3d-models/toilet-24d1b493899d407780140688abae19bc
 Engine: three.js (MIT licence)
---><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="manifest" href="manifest.webmanifest"><title>D-Class Hub v26</title>
+--><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="manifest" href="manifest.webmanifest"><title>D-Class Hub v27</title>
 <style>html,body{margin:0;height:100%;overflow:hidden;background:#15181a;font-family:sans-serif}#b{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);padding:16px 28px;font-size:18px;border:0;background:#e8651a;color:#fff}</style></head><body>
 <button id="b">Enter VR</button>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -93,7 +93,7 @@ for(let i=0;i<9;i++){box(18+i,1.19,-5.2,.7,.06,.5,dark,false);box(18+i,1.22,-5.2
 sign('ONE TRAY PER SUBJECT',22,2.4,-6.78);
 // hub
 for(const [x,z] of [[-9,0],[9,-6],[9,6],[0,8]]){box(x,.75,z,1.6,.1,1.6,steel);box(x,.35,z,.2,.7,.2,metal);for(const s of [-1.3,1.3])box(x+s,.25,z,.5,.5,1.6,metal)}
-box(-7.5,1.9,-12.77,3.4,1.5,.08,dark,false);sign('OBEY ALL STAFF',-7.5,2.2,-12.72);sign('TESTING AT 0800',-7.5,1.7,-12.72);sign('VERSION 26',-7.5,1.32,-12.72);
+box(-7.5,1.9,-12.77,3.4,1.5,.08,dark,false);sign('OBEY ALL STAFF',-7.5,2.2,-12.72);sign('TESTING AT 0800',-7.5,1.7,-12.72);sign('VERSION 27',-7.5,1.32,-12.72);
 box(12.7,1.5,-4,.15,.7,.5,red,false);
 // washroom
 for(const x of [-4,-2,0]){box(x,.6,-20.5,.7,.9,.55,white).visible=false;box(x,1.8,-20.77,.8,1,.02,M(0x9fc4d0),false)}
@@ -200,7 +200,7 @@ function marmoset(){const g=new T.Group(),dec=(s,C)=>new C(Uint8Array.from(atob(
  // your own body has no head, so nothing gets in front of your eyes
  me.root.traverse(n=>{if(n.isSkinnedMesh){n.userData.full=n.geometry;const geo=n.geometry.clone(),ix=geo.index.array,si=geo.attributes.skinIndex,sw=geo.attributes.skinWeight,hi=n.skeleton.bones.findIndex(b=>b.name==='head_'),head=v=>{let t=0;for(let j=0;j<4;j++)if(si.array[v*4+j]===hi)t+=sw.array[v*4+j];return t>.4},keep=[];
   for(let i=0;i<ix.length;i+=3)if(!head(ix[i])&&!head(ix[i+1])&&!head(ix[i+2]))keep.push(ix[i],ix[i+1],ix[i+2]);geo.setIndex(keep);n.geometry=geo}});
- for(const [x,z] of [[2.5,1.8],[-10,2],[18,1.5],[-3,-7],[8,9],[-8,-9]]){const c=rigged(gl.scene);c.pos=V(x,0,z);c.to=c.pos.clone();c.wait=Math.random()*2;c.t=0;npcs.push(c)}})({scene:marmoset()});
+ for(const [x,z] of [[2.5,1.8],[-10,2],[18,1.5],[-3,-7],[8,9],[-8,-9]]){const c=rigged(gl.scene);c.root.getObjectByName('face').visible=false;c.pos=V(x,0,z);c.to=c.pos.clone();c.wait=Math.random()*2;c.t=0;npcs.push(c)}})({scene:marmoset()});
 // sink and toilet props: scaled to size, tall side turned to the wall
 function prop(data,size,spots,back){new T.GLTFLoader().parse(Uint8Array.from(atob(data),c=>c.charCodeAt(0)).buffer,'',gl=>{const o=gl.scene;
  o.traverse(n=>{if(n.isMesh){const m=n.material;if(m.map)m.map.encoding=T.LinearEncoding;n.material=new T.MeshPhongMaterial({map:m.map,color:m.color,shininess:40,side:m.side})}});
@@ -280,7 +280,8 @@ function voice(){if(!me)return;let v=0;if(mic){mic.getFloatTimeDomainData(buf);f
  // the patch grows downward from the top lip
  me.root.traverse(n=>{if(n.name==='mouth')for(const m of n.children){const a=m.geometry.attributes.position;m.userData.y=m.userData.y||Array.from({length:a.count},(_,i)=>a.getY(i));for(let i=0;i<a.count;i++)a.setY(i,0.157-(0.157-m.userData.y[i])*jaw*.9);a.needsUpdate=true}})}
 function drawMe(){if(!me)return;const on=R.xr.isPresenting;me.root.visible=on;body.visible=false;if(!on)return;
- const p=world(cam.position);me.root.position.copy(p);me.root.position.y-=.18;me.root.rotation.y=body.rotation.y;me.root.position.x-=Math.sin(body.rotation.y)*.14;me.root.position.z-=Math.cos(body.rotation.y)*.14;me.root.updateMatrixWorld(true);
+ const p=world(cam.position);me.root.position.copy(p);const e=new T.Euler().setFromQuaternion(rig.quaternion.clone().multiply(cam.quaternion),'YXZ'),cl=(v,m)=>Math.max(-m,Math.min(m,v));
+ me.root.rotation.set(cl(-e.x,.9),e.y+Math.PI,cl(-e.z,.6),'YXZ');me.root.position.add(V(0,-.18,-.14).applyQuaternion(me.root.quaternion));me.root.updateMatrixWorld(true);
  pose(me,['L','R'].map((s,i)=>{const h=hands.find(h=>h.src&&h.src.handedness===(i?'right':'left'));if(!h||!h.on)return null;h.m.visible=false;return h.p}));
  ['left','right'].forEach(side=>{const h=hands.find(h=>h.src&&h.src.handedness===side);if(!h||!h.on||!h.src.gamepad)return;const B=h.src.gamepad.buttons,v=i=>B[i]?B[i].value:0,thumb=[4,5].some(i=>B[i]&&(B[i].pressed||B[i].touched))?1:0;
   h.curl=h.curl||[0,0,0];[v(0),v(1),thumb].forEach((t,k)=>h.curl[k]+=(t-h.curl[k])*.4);
