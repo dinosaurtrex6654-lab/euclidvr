@@ -13,7 +13,7 @@ Models, all CC BY 4.0 (creativecommons.org/licenses/by/4.0), resized and re-shad
 - "Toilet" by Xill
   https://sketchfab.com/3d-models/toilet-24d1b493899d407780140688abae19bc
 Engine: three.js (MIT licence)
---><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="manifest" href="manifest.webmanifest"><title>D-Class Hub v27</title>
+--><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="manifest" href="manifest.webmanifest"><title>D-Class Hub v28</title>
 <style>html,body{margin:0;height:100%;overflow:hidden;background:#15181a;font-family:sans-serif}#b{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);padding:16px 28px;font-size:18px;border:0;background:#e8651a;color:#fff}</style></head><body>
 <button id="b">Enter VR</button>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -93,7 +93,7 @@ for(let i=0;i<9;i++){box(18+i,1.19,-5.2,.7,.06,.5,dark,false);box(18+i,1.22,-5.2
 sign('ONE TRAY PER SUBJECT',22,2.4,-6.78);
 // hub
 for(const [x,z] of [[-9,0],[9,-6],[9,6],[0,8]]){box(x,.75,z,1.6,.1,1.6,steel);box(x,.35,z,.2,.7,.2,metal);for(const s of [-1.3,1.3])box(x+s,.25,z,.5,.5,1.6,metal)}
-box(-7.5,1.9,-12.77,3.4,1.5,.08,dark,false);sign('OBEY ALL STAFF',-7.5,2.2,-12.72);sign('TESTING AT 0800',-7.5,1.7,-12.72);sign('VERSION 27',-7.5,1.32,-12.72);
+box(-7.5,1.9,-12.77,3.4,1.5,.08,dark,false);sign('OBEY ALL STAFF',-7.5,2.2,-12.72);sign('TESTING AT 0800',-7.5,1.7,-12.72);sign('VERSION 28',-7.5,1.32,-12.72);
 box(12.7,1.5,-4,.15,.7,.5,red,false);
 // washroom
 for(const x of [-4,-2,0]){box(x,.6,-20.5,.7,.9,.55,white).visible=false;box(x,1.8,-20.77,.8,1,.02,M(0x9fc4d0),false)}
@@ -114,7 +114,7 @@ let hitMat=null;function collide(p,r){let n=null;for(const [a,b,mat] of solid){c
  d.set(0,0,0);d[ax]=s;p[ax]=(s<0?a[ax]:b[ax])+s*r}n=d}return n}
 // sound effects made in code: tone, noise, filter and length for each material
 let ac=null;const kind=m=>m===metal||m===steel||m===dark||m===blue?'metal':m===white||m===orange?'cloth':m===wall||m===floor?'stone':'plastic';
-function sfx(k,p){if(!ac)return;const vol=p?Math.min(1,2/(1+p.distanceTo(world(cam.position)))):1,[freq,noise,cut,len]={stone:[90,1,700,.09],metal:[520,.25,4000,.4],cloth:[60,1,300,.11],plastic:[220,.6,1800,.08],door:[70,1,900,.55]}[k],t=ac.currentTime,
+function sfx(k,p){if(!ac)return;const vol=p?Math.min(1,2/(1+p.distanceTo(world(cam.position)))):1,[freq,noise,cut,len]={stone:[90,1,700,.09],metal:[520,.25,4000,.4],cloth:[60,1,300,.11],plastic:[220,.6,1800,.08],door:[70,1,900,.55],punch:[75,.8,900,.12],hard:[48,.9,700,.24]}[k],t=ac.currentTime,
  n=ac.sampleRate*len|0,buf=ac.createBuffer(1,n,ac.sampleRate),d=buf.getChannelData(0);for(let i=0;i<n;i++){const s=i/ac.sampleRate,e=k==='door'?Math.sin(Math.PI*i/n)*.5:Math.pow(1-i/n,3);
   d[i]=e*(noise*(Math.random()*2-1)+Math.sin(6.283*freq*s)+(k==='metal'?.6*Math.sin(6.283*freq*2.76*s):0))*.45}
  const src=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();src.buffer=buf;f.type='lowpass';f.frequency.value=cut*(.9+Math.random()*.2);g.gain.value=vol*.7;src.connect(f);f.connect(g);g.connect(ac.destination);src.start(t)}
@@ -255,7 +255,55 @@ const small=new T.Reflector(new T.PlaneGeometry(.5,.68),{textureWidth:384,textur
 const reflect2=small.onBeforeRender;small.onBeforeRender=function(...args){const swapped=[];if(me)me.root.traverse(n=>{if(n.userData.full){swapped.push([n,n.geometry]);n.geometry=n.userData.full}});if(me)me.face.visible=true;reflect2.apply(this,args);if(me)me.face.visible=false;for(const [n,g] of swapped)n.geometry=g};
 function cellMirror(){const p=world(cam.position);let best=null,d=3.5;for(const q of cells){const l=Math.hypot(p.x-q.m[0],p.z-q.m[2]);if(l<d){d=l;best=q}}
  small.visible=!!best;if(best){const [x,y,z,r]=best.m;small.position.set(x+Math.sin(r)*.022,y,z+Math.cos(r)*.022);small.rotation.y=r}}
-function ai(dt){for(const c of npcs){let moving=false;
+// ---- fighting ----
+let php=100,flash=0;
+const hurtView=new T.Mesh(new T.PlaneGeometry(4,4),new T.MeshBasicMaterial({color:0xaa0000,transparent:true,opacity:0,depthTest:false}));hurtView.position.z=-.5;hurtView.renderOrder=9;hurtView.visible=false;cam.add(hurtView);
+const sc=document.createElement('canvas');sc.width=sc.height=128;{const g=sc.getContext('2d');g.fillStyle='rgba(110,4,6,.95)';const dot=(x,y,r)=>{g.beginPath();g.arc(x,y,r,0,7);g.fill()};dot(64,64,24);for(let i=0;i<40;i++){const a=Math.random()*7,d=14+Math.random()*44;dot(64+Math.cos(a)*d,64+Math.sin(a)*d,2+Math.random()*(60-d)/5)}}
+const splatM=new T.MeshBasicMaterial({map:new T.CanvasTexture(sc),transparent:true,depthWrite:false}),splatG=new T.PlaneGeometry(1,1),splats=[];
+function splat(x,z,size){const m=new T.Mesh(splatG,splatM);m.rotation.set(-Math.PI/2,0,Math.random()*7);m.position.set(x,.006+Math.random()*.004,z);m.scale.setScalar(size);S.add(m);splats.push(m);if(splats.length>60)S.remove(splats.shift())}
+const bloodM=new T.MeshPhongMaterial({map:splatM.map,color:0xbbbbbb,shininess:60,transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4}),dab=splatG;
+const bc=document.createElement('canvas');bc.width=bc.height=64;{const g=bc.getContext('2d'),r=g.createRadialGradient(32,32,8,32,32,31);r.addColorStop(0,'rgba(22,4,28,.6)');r.addColorStop(.55,'rgba(34,7,36,.85)');r.addColorStop(1,'rgba(30,14,34,0)');g.fillStyle=r;g.fillRect(0,0,64,64)}
+const bruiseM=new T.MeshBasicMaterial({map:new T.CanvasTexture(bc),transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-4});
+function mark(c,bone,at,mat,sx,sy,sz){const m=new T.Mesh(dab,mat);m.position.copy(at);m.scale.set(sx,sy,sz);m.quaternion.setFromUnitVectors(V(0,0,1),at.n);m.rotateZ(mat===bloodM?Math.random()*7:0);S.add(m);bone.attach(m);(c.marks=c.marks||[]).push(m);if(c.marks.length>14){const o=c.marks.shift();o.parent.remove(o)}}
+// find the real surface of the gorilla between two points, so marks sit on top of it
+function onSkin(c,from,to){const meshes=[];c.root.traverse(n=>{if(n.isSkinnedMesh)meshes.push(n)});c.root.updateMatrixWorld(true);
+ const d=to.clone().sub(from).normalize(),r=new T.Raycaster(from,d,0,1),x=r.intersectObjects(meshes)[0];return x?Object.assign(x.point.clone().addScaledVector(d,-.004),{n:d.clone().negate()}):null}
+const headPos=c=>c.b.head.localToWorld(V(0,.06,.05)),chestPos=c=>c.root.localToWorld(V(0,-.3,-.02));
+// a punch lands: dir is the way the fist was moving, speed in metres per second
+function hit(c,at,dir,speed,onHead){const hard=speed>2.8;c.hp=(c.hp===undefined?100:c.hp)-(hard?40:12);c.angry=20;c.stun=.35;sfx(hard?'hard':'punch',at);
+ const bone=onHead?c.b.head:c.b.spine,centre=onHead?headPos(c):chestPos(c),out=at.clone().sub(centre).normalize(),spot=centre.addScaledVector(out,onHead?.13:.2);
+ for(let i=0;i<(hard?3:1);i++){const aim_=centre.clone().add(V(Math.random()-.5,Math.random()-.5,Math.random()-.5).multiplyScalar(onHead?.1:.18)),s_=onSkin(c,aim_.clone().addScaledVector(out,.6),aim_);if(s_)mark(c,bone,s_,bloodM,.05+Math.random()*.06,.06+Math.random()*.07,1)};
+ if(onHead){c.eyes=c.eyes||0;if(c.eyes<2){const s=c.eyes++?-1:1;const at_=V(s*.036,.234,.15).sub(V().fromArray(MM.at.head)),in_=c.b.head.localToWorld(at_.clone()),front=c.b.head.localToWorld(at_.clone().add(V(0,0,.4))),q=onSkin(c,front,in_);if(q)mark(c,c.b.head,q,bruiseM,.085,.065,1)}}
+ if(hard||c.hp<60)splat(at.x+dir.x*.3,at.z+dir.z*.3,hard?.5:.22);
+ if(hard||c.hp<=0){const d=V(dir.x,0,dir.z).normalize();c.ko=4.5;c.fall=d.multiplyScalar(Math.min(4,1+speed*.6));c.vy=2.4;c.y=c.root.position.y;c.landed=false;c.root.rotation.set(0,Math.atan2(-d.x,-d.z),0,'YXZ');
+  c.flop=Object.keys(c.rest).filter(n=>/arm|head|hand/.test(n)).map(n=>[c.b[n],V(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize(),.6+Math.random()*1.2])}}
+function hurtMe(from){if(!R.xr.isPresenting)return;php-=14;flash=.45;const p=world(cam.position);sfx('punch',p);vel.add(p.sub(from).setY(0).normalize().multiplyScalar(2.2));vel.y+=1.2;hands.forEach(q=>{q.anchor=null;const g=q.src&&q.src.gamepad;g&&g.hapticActuators&&g.hapticActuators[0]&&g.hapticActuators[0].pulse(1,120)});
+ if(php<=0){php=100;flash=1;reset();npcs.forEach(c=>c.angry=0)}}
+// returns true while this D-Class is knocked out or fighting
+function fight(c,dt){
+ if(c.ko>0){c.ko-=dt;c.vy-=9.8*dt;c.y+=c.vy*dt;const next=c.pos.clone().addScaledVector(c.fall,dt);next.y=.6;if(collide(next,.35))c.fall.set(0,0,0);else c.pos.set(next.x,0,next.z);
+  if(c.y<=.24){c.y=.24;c.vy=0;c.fall.multiplyScalar(Math.pow(.02,dt));if(!c.landed){c.landed=true;sfx('hard',c.root.position);splat(c.pos.x,c.pos.z,.7)}}
+  c.root.position.set(c.pos.x,c.y,c.pos.z);c.root.rotation.x+=(-1.5-c.root.rotation.x)*Math.min(1,dt*6);
+  const wob=c.landed?1:1+Math.sin(c.ko*22)*.5;for(const [b,axis,a] of c.flop)b.quaternion.copy(c.rest[b.name.replace(/_$/,'')]?.[1]||b.quaternion).multiply(new T.Quaternion().setFromAxisAngle(axis,a*wob));
+  if(c.ko<=0){c.hp=100;c.root.rotation.set(0,c.root.rotation.y,0);c.wait=.5;c.to.copy(c.pos)}
+  c.root.updateMatrixWorld(true);return true}
+ if(!(c.angry>0))return false;c.angry-=dt;c.stun=(c.stun||0)-dt;c.cool=(c.cool||0)-dt;
+ const me_=world(cam.position),d=V(me_.x-c.pos.x,0,me_.z-c.pos.z),l=d.length();d.normalize();let moving=false;
+ c.root.rotation.y=Math.atan2(d.x,d.z);
+ if(l>.85&&c.stun<=0&&c.swing===undefined){const n=c.pos.clone().addScaledVector(d,dt*1.6);n.y=.6;if(!collide(n,.35)){c.pos.set(n.x,0,n.z);moving=true;c.t+=dt*9}}
+ walk(c,moving);
+ if(c.swing===undefined&&l<1.05&&c.cool<=0&&c.stun<=0){c.swing=0;c.side=Math.random()<.5?'L':'R';c.hitDone=false}
+ if(c.swing!==undefined){c.swing+=dt/.55;const u=c.b['upperarm_'+c.side],lo=c.b['lowerarm_'+c.side],hd=c.b['hand_'+c.side],ext=c.swing<.55?c.swing/.55:Math.max(0,1-(c.swing-.55)/.45);
+  const from=u.getWorldPosition(V()),aimAt=me_.clone().add(V(0,-.15,0)),target=from.clone().add(V(0,-.35,0)).lerp(aimAt,ext);aim(u,lo,target);aim(lo,hd,target);
+  if(!c.hitDone&&c.swing>.5){c.hitDone=true;if(l<1.15&&Math.abs(me_.y-from.y)<1.1)hurtMe(c.pos.clone().setY(me_.y))}
+  if(c.swing>=1||c.stun>0){c.swing=undefined;c.cool=.7+Math.random()*.7}}
+ return true}
+function punches(dt){flash=Math.max(0,flash-dt*1.6);hurtView.visible=flash>0;hurtView.material.opacity=flash*.7;php=Math.min(100,php+dt*3);if(!R.xr.isPresenting)return;
+ for(const q of hands){if(!q.on){q.was_=null;continue}const now=q.grip.position.clone().applyQuaternion(rig.quaternion),v=q.was_?now.clone().sub(q.was_).divideScalar(dt):V();q.was_=now;q.cool=(q.cool||0)-dt;
+  const speed=v.length();if(speed<1.3||q.cool>0)continue;const at=q.h_=q.p;
+  for(const c of npcs){if(c.ko>0)continue;const onHead=at.distanceTo(headPos(c))<.25;if(onHead||at.distanceTo(chestPos(c))<.36){q.cool=.3;hit(c,at.clone(),v.clone().normalize(),speed,onHead);
+    const g=q.src&&q.src.gamepad;g&&g.hapticActuators&&g.hapticActuators[0]&&g.hapticActuators[0].pulse(Math.min(1,speed/3),70);break}}}}
+function ai(dt){for(const c of npcs){if(fight(c,dt))continue;let moving=false;
   if(c.wait>0){c.wait-=dt;if(c.wait<=0)c.to.set(c.pos.x+(Math.random()-.5)*7,0,c.pos.z+(Math.random()-.5)*7)}
   else{const d=c.to.clone().sub(c.pos),l=d.length();if(l<.2)c.wait=1+Math.random()*3;else{d.divideScalar(l);const p=c.pos.clone().addScaledVector(d,dt*.9);p.y=.6;
     if(collide(p,.4))c.wait=.2;else{c.pos.set(p.x,0,p.z);moving=true;c.t+=dt*6;c.root.rotation.y=Math.atan2(d.x,d.z)}}}
@@ -288,7 +336,7 @@ function drawMe(){if(!me)return;const on=R.xr.isPresenting;me.root.visible=on;bo
   handPose(side==='left'?'L':'R',h.ray.getWorldQuaternion(new T.Quaternion()),h.curl)});
 }
 const last=V();let prev=0;
-R.setAnimationLoop(t=>{const dt=Math.min((t-prev)/1000,.033)||.016;prev=t;if(R.xr.isPresenting)step(dt);mirror.visible=world(cam.position).distanceTo(mirror.position)<10;cellMirror();doorTick(dt);voice();ai(dt);drawMe();R.render(S,cam)});
+R.setAnimationLoop(t=>{const dt=Math.min((t-prev)/1000,.033)||.016;prev=t;if(R.xr.isPresenting)step(dt);mirror.visible=world(cam.position).distanceTo(mirror.position)<10;cellMirror();doorTick(dt);voice();punches(dt);ai(dt);drawMe();R.render(S,cam)});
 // drag to look around without a headset
 let yaw=0,pitch=0;addEventListener('pointermove',e=>{if(e.buttons&&!R.xr.isPresenting){yaw-=e.movementX*.005;pitch=Math.max(-1.2,Math.min(1.2,pitch-e.movementY*.005));cam.rotation.set(pitch,yaw,0,'YXZ')}});
 R.domElement.style.touchAction='none';
