@@ -21,7 +21,7 @@ Models, all CC BY 4.0 (creativecommons.org/licenses/by/4.0), resized and re-shad
 - "Toilet" by Xill
   https://sketchfab.com/3d-models/toilet-24d1b493899d407780140688abae19bc
 Engine: three.js (MIT licence)
---><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="manifest" href="manifest.webmanifest"><title>D-Class Hub v44</title>
+--><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="manifest" href="manifest.webmanifest"><title>D-Class Hub v45</title>
 <style>html,body{margin:0;height:100%;overflow:hidden;background:#15181a;font-family:sans-serif}#b{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);padding:16px 28px;font-size:18px;border:0;background:#e8651a;color:#fff}</style></head><body>
 <button id="b">Enter VR</button>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -138,7 +138,7 @@ for(let i=0;i<9;i++){box(18+i,1.19,-5.2,.7,.06,.5,dark,false);box(18+i,1.22,-5.2
 sign('ONE TRAY PER SUBJECT',22,2.4,-6.78);
 // hub
 for(const [x,z] of [[-9,0],[9,-6],[9,6],[0,8]]){box(x,.75,z,1.6,.1,1.6,steel);box(x,.35,z,.2,.7,.2,metal);for(const s of [-1.3,1.3])box(x+s,.25,z,.5,.5,1.6,metal)}
-box(-4,1.9,-12.77,3.4,1.5,.08,dark,false);sign('OBEY ALL STAFF',-4,2.2,-12.72);sign('TESTING AT 0800',-4,1.7,-12.72);sign('VERSION 44',-4,1.32,-12.72);
+box(-4,1.9,-12.77,3.4,1.5,.08,dark,false);sign('OBEY ALL STAFF',-4,2.2,-12.72);sign('TESTING AT 0800',-4,1.7,-12.72);sign('VERSION 45',-4,1.32,-12.72);
 box(12.7,1.5,-4,.15,.7,.5,red,false);
 // washroom
 for(const x of [-4,-2,0]){box(x,.6,-20.5,.7,.9,.55,white).visible=false;box(x,1.8,-20.77,.8,1,.02,M(0x9fc4d0),false)}
@@ -451,10 +451,16 @@ function punches(dt){flash=Math.max(0,flash-dt*1.6);hurtView.visible=flash>0;hur
 const statue=new T.Group();{const dec=(s,C)=>new C(Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer),g=new T.BufferGeometry();
  g.setAttribute('position',new T.BufferAttribute(dec(DOLL.p,Float32Array),3));g.setAttribute('uv',new T.BufferAttribute(dec(DOLL.u,Float32Array),2));g.setIndex(new T.BufferAttribute(dec(DOLL.f,Uint16Array),1));g.computeVertexNormals();
  const map=new T.TextureLoader().load(DOLL.t);map.flipY=false;const o=new T.Mesh(g,new T.MeshPhongMaterial({map,shininess:6,emissive:0x1a1a1a,emissiveMap:map}));o.scale.setScalar(1.05);o.position.y=.951*1.05;statue.add(o);S.add(statue)}
-const SPEED=11,CATCH=.85,HOME=V(59,0,-10),PATROL=[[59,-10],[59,12],[49,11],[40,20],[44,4],[33,12],[66,-8]],BLINK_EVERY=10,BLINK_TIME=.25;
+const SPEED=11,CATCH=.85,HOME=V(-9.5,0,-17),PATROL=[[59,-10],[59,12],[49,11],[40,20],[44,4],[33,12],[66,-8]],BLINK_EVERY=10,BLINK_TIME=.25;
 const scp={x:HOME.x,z:HOME.z,ry:0,moving:false,killId:'',kills:0,blinkId:'',blinks:0,soloT:0,solo:'',shut:0,seenKills:null,seenBlinks:null,path:[],think:0,step:0};
 statue.position.copy(HOME);statue.rotation.y=scp.ry;
 let safeT=0,lidT=0,deadT=0;
+// ---- containment: shut door + statue inside the cell = it cannot leave ----
+let scp173Released=false,synced=false,syncRoom=null,syncSince=0;
+const CELL={x0:-12.45,x1:-6.55,z0:-20.45,z1:-13.55};
+const inCell=(x,z)=>x>=CELL.x0-.05&&x<=CELL.x1+.05&&z>=CELL.z0-.05&&z<=CELL.z1+.05;
+const contained=()=>!blast.open&&inCell(scp.x,scp.z);
+const ready=(id,q)=>q.ready&&q.view&&performance.now()-q.seen<2000;
 const overlay=(map,w,h,z,order)=>{const o=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial(Object.assign({depthTest:false,depthWrite:false,transparent:true},map?{map}:{color:0x000000})));o.position.z=z;o.renderOrder=order;o.visible=false;cam.add(o);return o};
 const lids=overlay(null,4,4,-.2,998),died=(()=>{const c=document.createElement('canvas');c.width=512;c.height=128;const g=c.getContext('2d');g.fillStyle='#c01818';g.font='bold 52px sans-serif';g.textAlign='center';g.fillText('NECK SNAPPED',256,80);return overlay(new T.CanvasTexture(c),.12,.03,-.19,999)})();
 function noise(len,cut,vol,p){if(!ac)return;const n=ac.sampleRate*len|0,buf=ac.createBuffer(1,n,ac.sampleRate),d=buf.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2);
@@ -477,20 +483,23 @@ function route(tx,tz){const start=cellOf(scp.x,scp.z),goal=cellOf(tx,tz),from=ne
 function walkable(x,z){const dx=x-scp.x,dz=z-scp.z,n=Math.ceil(Math.hypot(dx,dz)/.2);for(let k=1;k<=n;k++)if(grid[cellOf(scp.x+dx*k/n,scp.z+dz*k/n)])return false;return true}
 const myView=()=>({id:MYID,eye:world(cam.position),dir:V(0,0,-1).applyQuaternion(rig.quaternion.clone().multiply(cam.quaternion)),safe:safeT>0});
 function viewers(){const list=[myView()],now=performance.now();for(const [id,q] of peers)if(q.view&&now-q.seen<2000)list.push(Object.assign({id},q.view));return list}
-const isHost=()=>{const now=performance.now();for(const [id,q] of peers)if(q.view&&now-q.seen<2000&&id<MYID)return false;return true};
+const isHost=()=>{if(!room)return true;if(!synced)return false;for(const [id,q] of peers)if(ready(id,q)&&id<MYID)return false;return true};
 function patrol(dt){let [x,z]=PATROL[scp.wp||0];if(Math.hypot(x-scp.x,z-scp.z)<.8){scp.wp=((scp.wp||0)+1)%PATROL.length;return}
  if(!scp.path.length||!scp.patrolling){scp.path=route(x,z);scp.patrolling=true;if(!scp.path.length){scp.wp=((scp.wp||0)+1)%PATROL.length;return}}
  while(scp.path.length>1&&walkable(...scp.path[1]))scp.path.shift();const [px,pz]=scp.path[0],dx=px-scp.x,dz=pz-scp.z,l=Math.hypot(dx,dz),m=Math.min(3*dt,l);
  if(l>1e-4){scp.x+=dx/l*m;scp.z+=dz/l*m;scp.ry=Math.atan2(dx,dz);scp.moving=true}if(l<=m+1e-4)scp.path.shift()}
-function think(dt){if(!grid)makeGrid();const all=viewers(),watch=all.filter(sees);scp.moving=false;scp.shut=Math.max(0,scp.shut-dt);
+function think(dt){const held=contained();move173(dt);
+ // last line of defence: nothing can carry it through the shut door or the walls
+ if(held){scp.x=Math.max(CELL.x0,Math.min(CELL.x1,scp.x));scp.z=Math.max(CELL.z0,Math.min(CELL.z1,scp.z))}}
+function move173(dt){if(!grid)makeGrid();const all=viewers(),watch=all.filter(sees);scp.moving=false;scp.shut=Math.max(0,scp.shut-dt);
  // a lone watcher has to blink
  if(watch.length===1){if(scp.solo!==watch[0].id){scp.solo=watch[0].id;scp.soloT=0}if(scp.shut<=0&&(scp.soloT+=dt)>=BLINK_EVERY){scp.soloT=0;scp.shut=BLINK_TIME;scp.blinkId=scp.solo;scp.blinks++}}
  else if(watch.length){scp.solo='';scp.soloT=0}
  if(watch.length>1||(watch.length===1&&!(scp.shut>0&&scp.blinkId===watch[0].id)))return;
- const targets=all.filter(v=>!v.safe&&Math.hypot(v.eye.x-scp.x,v.eye.z-scp.z)<32).sort((a,b)=>Math.hypot(a.eye.x-scp.x,a.eye.z-scp.z)-Math.hypot(b.eye.x-scp.x,b.eye.z-scp.z));
+ const shut=contained(),targets=all.filter(v=>!v.safe&&(!shut||inCell(v.eye.x,v.eye.z))&&Math.hypot(v.eye.x-scp.x,v.eye.z-scp.z)<32).sort((a,b)=>Math.hypot(a.eye.x-scp.x,a.eye.z-scp.z)-Math.hypot(b.eye.x-scp.x,b.eye.z-scp.z));
  // go for the nearest player it can actually reach
  if((scp.think-=dt)<=0){scp.think=.2;scp.path=[];scp.prey='';scp.patrolling=false;for(const v of targets){const p=route(v.eye.x,v.eye.z);if(p.length){scp.path=p;scp.prey=v.id;break}}}
- const prey=targets.find(v=>v.id===scp.prey);if(!prey){patrol(dt);return}if(!scp.path.length)return;const tx=prey.eye.x,tz=prey.eye.z;
+ const prey=targets.find(v=>v.id===scp.prey);if(!prey){if(!shut)patrol(dt);return}if(!scp.path.length)return;const tx=prey.eye.x,tz=prey.eye.z;
  let go=SPEED*dt;scp.moving=true;
  while(go>0){if(walkable(tx,tz))scp.path=[[tx,tz]];else while(scp.path.length>1&&walkable(...scp.path[1]))scp.path.shift();
   if(!scp.path.length)break;const [px,pz]=scp.path[0],dx=px-scp.x,dz=pz-scp.z,l=Math.hypot(dx,dz),m=Math.min(go,l);if(l>1e-4){scp.x+=dx/l*m;scp.z+=dz/l*m;scp.ry=Math.atan2(dx,dz)}go-=m;
@@ -502,17 +511,22 @@ function scpTick(dt){safeT=Math.max(0,safeT-dt);
  if(isHost()){const k=scp.kills,b=scp.blinks;think(dt);
   if(scp.kills!==k){if(scp.killId===MYID)die();scp.x=HOME.x;scp.z=HOME.z;scp.path=[]}
   if(scp.blinks!==b&&scp.blinkId===MYID)lidT=BLINK_TIME;statue.position.set(scp.x,0,scp.z)}
- else statue.position.lerp(V(scp.x,0,scp.z),Math.min(1,dt*18));
+ else{const to=V(scp.x,0,scp.z);statue.position.lerp(to,statue.position.distanceTo(to)>4?1:Math.min(1,dt*18))}
  statue.rotation.y=scp.ry;
  if(scp.moving&&(scp.step-=dt)<=0){scp.step=.12;noise(.14,450,.5,statue.position);if(statue.position.distanceTo(world(cam.position))<14&&(scp.thud=(scp.thud||0)+1)%4===0)noise(.35,90,3,statue.position)}
  lidT=Math.max(0,lidT-dt);deadT=Math.max(0,deadT-dt);lids.visible=lidT>0||deadT>0;died.visible=deadT>0}
 const scpState=()=>[+scp.x.toFixed(2),+scp.z.toFixed(2),+scp.ry.toFixed(2),scp.moving?1:0,scp.killId,scp.kills,scp.blinkId,scp.blinks];
 // what another player is looking at, and the statue as the host reports it
 function scpHear(id,q,m){const v=m.v;if(Array.isArray(v)&&v.length===7&&v.every(Number.isFinite))q.view={eye:V(v[0],v[1],v[2]),dir:V(v[3],v[4],v[5]).normalize(),safe:!!v[6]};
- const s=m.s;if(!Array.isArray(s)||!q.view||isHost()||![0,1,2].every(i=>Number.isFinite(s[i])))return;for(const [o,p] of peers)if(o<id&&p.view&&performance.now()-p.seen<2000)return;
+ const s=m.s;if(!Array.isArray(s)||!q.view||isHost()||![0,1,2].every(i=>Number.isFinite(s[i])))return;if(!q.ready)return;for(const [o,p] of peers)if(o<id&&ready(o,p))return;
  // the first report only sets the counters, so joining late does not replay an old death
  if(scp.seenKills!==null&&s[5]!==scp.seenKills&&s[4]===MYID)die();if(scp.seenBlinks!==null&&s[7]!==scp.seenBlinks&&s[6]===MYID)lidT=BLINK_TIME;
- scp.x=s[0];scp.z=s[1];scp.ry=s[2];scp.moving=!!s[3];scp.killId=s[4];scp.kills=scp.seenKills=s[5];scp.blinkId=s[6];scp.blinks=scp.seenBlinks=s[7]}
+ scp.x=s[0];scp.z=s[1];scp.ry=s[2];scp.moving=!!s[3];scp.killId=s[4];scp.kills=scp.seenKills=s[5];scp.blinkId=s[6];scp.blinks=scp.seenBlinks=s[7];
+ if(!synced){synced=true;statue.position.set(scp.x,0,scp.z)}}
+// a new room starts sealed; listen for a few seconds before taking charge
+function syncTick(){if(room!==syncRoom){syncRoom=room;synced=false;syncSince=performance.now();blast.open=false;blast.seq=0;blast.t=0;gates.main.open=false;gates.main.seq=0;scp.x=HOME.x;scp.z=HOME.z;scp.ry=0;scp.path=[];scp.seenKills=scp.seenBlinks=null;statue.position.copy(HOME)}
+ if(!synced&&performance.now()-syncSince>4000&&![...peers].some(([id,q])=>ready(id,q)))synced=true;
+ scp173Released=!contained()}
 // ---- SCP-173's blast door: the button on the wall opens and closes it ----
 const blast={x:-9.5,z:-13,open:false,seq:0,t:0,wait:0,mix:null,len:0,cap:null,col:[V(-11.5,0,-13.2),V(-7.5,3,-12.8),metal]};solid.push(blast.col);
 const button=V(-12.25,1.15,-12.7);
@@ -520,10 +534,12 @@ load('blast',gl=>{blast.mix=new T.AnimationMixer(gl.scene);const clip=gl.animati
  const sz=bounds(gl.scene).getSize(V()),g=fit(gl.scene,sz.x<sz.z?Math.PI/2:0,4,3,.35);g.position.set(blast.x,1.5,blast.z);S.add(g)});
 load('button',gl=>{const s=bounds(gl.scene).getSize(V()),up=s.y>=s.z,turn=new T.Group();turn.add(gl.scene);if(up)turn.rotation.x=Math.PI/2;
  const b=bounds(turn).getSize(V()),k=.4/Math.max(b.x,b.y),g=fit(turn,0,b.x*k,b.y*k,b.z*k);g.position.set(button.x,button.y,-12.8+b.z*k/2);S.add(g);blast.cap=g});
-box(button.x,button.y,-12.78,.55,.55,.04,M(0xe0b62a),false);sign('DOOR',button.x,1.7,-12.75);
+box(button.x,button.y,-12.78,.55,.55,.04,M(0xe0b62a),false);sign('CONTAINMENT',button.x,1.7,-12.75);
 const inDoorway=p=>Math.abs(p.x-blast.x)<2.2&&Math.abs(p.z-blast.z)<.7;
 function pressDoor(){if(blast.open&&inDoorway(statue.position))return;blast.open=!blast.open;blast.seq++;sfx('metal',button);sfx('door',V(blast.x,1.5,blast.z))}
-function blastTick(dt){blast.wait-=dt;for(const q of hands){const on=q.on&&q.p.distanceTo(button)<.3;if(on&&!q.onButton&&blast.wait<=0){blast.wait=1.2;pressDoor();const g=q.src&&q.src.gamepad;g&&g.hapticActuators&&g.hapticActuators[0]&&g.hapticActuators[0].pulse(.8,60)}q.onButton=on}
+const lampM=new T.MeshBasicMaterial({color:0x330808});for(const [x,y] of [[-12.25,2.05],[-11.75,3.22],[-7.25,3.22]])box(x,y,-12.74,.18,.12,.08,lampM,false);
+let wasOpen=false;function warnBeep(){if(!ac)return;for(let i=0;i<3;i++){const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.28;o.type='square';o.frequency.value=880;g.gain.value=.12;o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.16)}}
+function blastTick(dt){blast.wait-=dt;if(blast.open!==wasOpen){wasOpen=blast.open;if(wasOpen)warnBeep()}lampM.color.setHex(blast.open&&performance.now()%600<400?0xff2020:blast.open?0x801010:0x330808);for(const q of hands){const on=q.on&&q.p.distanceTo(button)<.3;if(on&&!q.onButton&&blast.wait<=0){blast.wait=1.2;pressDoor();const g=q.src&&q.src.gamepad;g&&g.hapticActuators&&g.hapticActuators[0]&&g.hapticActuators[0].pulse(.8,60)}q.onButton=on}
  if(blast.cap)blast.cap.scale.z=blast.wait>.9?.6:1;
  blast.t=Math.max(0,Math.min(1,blast.t+(blast.open?1:-1)*dt/1.5));if(blast.mix)blast.mix.setTime(blast.len*.999*(1-blast.t));
  const i=solid.indexOf(blast.col);if(blast.t>.7&&i>=0)solid.splice(i,1);else if(blast.t<=.7&&i<0)solid.push(blast.col);
@@ -633,6 +649,7 @@ function armTick(dt){staff=!!(window.playfabState&&playfabState.staff);roleBtn.s
   if(deskGun){const rot=rig.quaternion.clone().multiply(cam.quaternion);deskGun.g.quaternion.copy(rot);deskGun.g.position.copy(world(cam.position)).add(V(.18,-.18,-.45).applyQuaternion(rot));if(wantFire&&deskGun.k.auto)shootFlat()}}
  const line='HP '+Math.max(0,Math.round(php))+(held?'   '+held.k.name+' '+(held.reload>0?'RELOADING':held.ammo+'/'+held.k.mag):'')+(card?'   CARD':'');info.textContent=line;
  vrHud.visible=R.xr.isPresenting&&!picking&&(!!held||php<100);if(vrHud.visible&&line!==hudCv.line){hudCv.line=line;const g=hudCv.getContext('2d');g.clearRect(0,0,512,96);g.fillStyle='#fff';g.font='bold 40px monospace';g.textAlign='center';g.fillText(line,256,62);hudT.needsUpdate=true}}
+Object.defineProperty(window,'containmentDoorOpen',{get:()=>blast.open});Object.defineProperty(window,'scp173Released',{get:()=>scp173Released});
 const NET='euclidvr-dclass-v1/',MAX=8,MYID=Math.random().toString(36).slice(2,9),peers=new Map(),lobby=new Map();
 var tpl; // set earlier, when the gorilla model loads
 let cl=null,room='',pub=true,typed='',status='CONNECTING...',sendT=0,beatT=0,joinT=0;
@@ -649,7 +666,7 @@ function message(topic,payload){let m;try{m=JSON.parse(payload.toString())}catch
  if(kind!=='room'||code!==room)return;if(m.bye){others.delete(id);return drop(id)}others.add(id);
  const ok=a=>Array.isArray(a)&&a.every(v=>Number.isFinite(v)&&Math.abs(v)<100);let q=peers.get(id);
  if(!q){if(!tpl||peers.size>=MAX-1)return;const c=rigged(tpl),name=tag('D-'+(1000+parseInt(id.slice(0,4),36)%9000));S.add(name);c.root.add(name);name.position.set(0,.42,0);c.root.visible=false;q={c,pos:null};peers.set(id,q);draw()}
- q.seen=performance.now();scpHear(id,q,m);shotHear(id,q,m);if(Array.isArray(m.g)&&Number.isInteger(m.g[0])&&(m.g[0]>gates.main.seq||(m.g[0]===gates.main.seq&&id<MYID))){gates.main.seq=m.g[0];gates.main.open=!!m.g[1]}if(Array.isArray(m.b)&&Number.isInteger(m.b[0])&&(m.b[0]>blast.seq||(m.b[0]===blast.seq&&id<MYID))){blast.seq=m.b[0];blast.open=!!m.b[1]}if((m.o==='mtf'||m.o==='dclass'||m.o==='ci')&&m.o!==(q.role||'dclass')&&tpls[m.o]){q.role=m.o;const c=rigged(tpls[m.o]),tagS=q.c.root.children.find(o=>o.isSprite);if(tagS)c.root.add(tagS);c.root.getObjectByName('face').visible=false;c.root.visible=q.c.root.visible;S.remove(q.c.root);q.c=c}if(m.pub)pub=true;
+ q.seen=performance.now();if(m.y!==undefined)q.ready=m.y===1;scpHear(id,q,m);shotHear(id,q,m);if(Array.isArray(m.g)&&Number.isInteger(m.g[0])&&(m.g[0]>gates.main.seq||(m.g[0]===gates.main.seq&&id<MYID))){gates.main.seq=m.g[0];gates.main.open=!!m.g[1]}if(Array.isArray(m.b)&&Number.isInteger(m.b[0])&&(m.b[0]>blast.seq||(m.b[0]===blast.seq&&id<MYID))){blast.seq=m.b[0];blast.open=!!m.b[1]}if((m.o==='mtf'||m.o==='dclass'||m.o==='ci')&&m.o!==(q.role||'dclass')&&tpls[m.o]){q.role=m.o;const c=rigged(tpls[m.o]),tagS=q.c.root.children.find(o=>o.isSprite);if(tagS)c.root.add(tagS);c.root.getObjectByName('face').visible=false;c.root.visible=q.c.root.visible;S.remove(q.c.root);q.c=c}if(m.pub)pub=true;
  if(ok(m.p)&&ok(m.q)&&ok(m.l)&&ok(m.r)){q.to={p:V().fromArray(m.p),q:new T.Quaternion().fromArray(m.q),l:V().fromArray(m.l),r:V().fromArray(m.r),m:+m.m||0};if(!q.pos){q.pos=q.to.p.clone();q.quat=q.to.q.clone();q.l=q.to.l.clone();q.r=q.to.r.clone()}}}
 function connect(){if(!window.mqtt){status='OFFLINE';return draw()}
  cl=mqtt.connect('wss://broker.emqx.io:8084/mqtt',{clientId:'euclid-'+MYID,reconnectPeriod:4000});let first=true;
@@ -660,7 +677,7 @@ function netTick(dt){if(!room)return;const now=performance.now();
  if((beatT-=dt)<=0){beatT=1.5;send('room/'+room+'/'+MYID,{pub:pub?1:0});if(pub)send('lobby/'+room+'/'+MYID,{})}
  if(joinT>0&&(joinT-=dt)<=0){if(others.size>=MAX){status='ROOM FULL';findPublic()}else status='CONNECTED';draw()}
  if((R.xr.isPresenting||flatOn)&&!picking&&me&&(sendT-=dt)<=0){sendT=.09;const hp_=s=>{const q=hands.find(q=>q.src&&q.src.handedness===s);return (q&&q.on?q.p:me.root.position).toArray().map(v=>+v.toFixed(3))},r3=a=>a.map(v=>+v.toFixed(3));
-  send('room/'+room+'/'+MYID,{pub:pub?1:0,o:role,p:r3(me.root.position.toArray()),q:r3(me.root.quaternion.toArray()),l:hp_('left'),r:hp_('right'),m:+jaw.toFixed(2),v:(w=>[...w.eye.toArray(),...w.dir.toArray()].map(n=>+n.toFixed(2)).concat(w.safe?1:0))(myView()),s:isHost()?scpState():undefined,b:[blast.seq,blast.open?1:0],g:[gates.main.seq,gates.main.open?1:0]})}
+  send('room/'+room+'/'+MYID,{pub:pub?1:0,o:role,p:r3(me.root.position.toArray()),q:r3(me.root.quaternion.toArray()),l:hp_('left'),r:hp_('right'),m:+jaw.toFixed(2),v:(w=>[...w.eye.toArray(),...w.dir.toArray()].map(n=>+n.toFixed(2)).concat(w.safe?1:0))(myView()),s:isHost()?scpState():undefined,b:[blast.seq,blast.open?1:0],g:[gates.main.seq,gates.main.open?1:0],y:synced?1:0})}
  const k=Math.min(1,dt*14);for(const [id,q] of peers){if(now-q.seen>7000){drop(id);continue}if(!q.to)continue;
   q.pos.lerp(q.to.p,k);q.quat.slerp(q.to.q,k);q.l.lerp(q.to.l,k);q.r.lerp(q.to.r,k);const c=q.c;c.root.visible=true;c.root.position.copy(q.pos);c.root.quaternion.copy(q.quat);pose(c,[q.l,q.r]);
   const f=c.root.getObjectByName('face'),j=Math.min(1.3,q.to.m);f.visible=q.role!=='mtf'&&q.role!=='ci'&&j>.08;c.skin=c.skin||c.root.getObjectByProperty('type','SkinnedMesh');if(c.skin)c.skin.morphTargetInfluences[0]=j;
@@ -717,7 +734,7 @@ function drawMe(){if(!me)return;const on=R.xr.isPresenting;me.root.visible=on;bo
   handPose(side==='left'?'L':'R',h.ray.getWorldQuaternion(new T.Quaternion()),h.curl)});
 }
 const last=V();let prev=0;
-R.setAnimationLoop(t=>{const dt=Math.min((t-prev)/1000,.033)||.016;prev=t;if(picking){menuTick();ai(dt);netTick(dt);if(me)me.root.visible=false;R.render(S,cam);return}if(R.xr.isPresenting)step(dt);mirror.visible=world(cam.position).distanceTo(mirror.position)<10;cellMirror();typeTick();blastTick(dt);armTick(dt);if(R.xr.isPresenting||flatOn)scpTick(dt);netTick(dt);doorTick(dt);voice();punches(dt);bloodTick(dt);ai(dt);drawMe();R.render(S,cam)});
+R.setAnimationLoop(t=>{const dt=Math.min((t-prev)/1000,.033)||.016;prev=t;if(picking){menuTick();ai(dt);netTick(dt);if(me)me.root.visible=false;R.render(S,cam);return}if(R.xr.isPresenting)step(dt);mirror.visible=world(cam.position).distanceTo(mirror.position)<10;cellMirror();typeTick();blastTick(dt);syncTick();armTick(dt);if(R.xr.isPresenting||flatOn)scpTick(dt);netTick(dt);doorTick(dt);voice();punches(dt);bloodTick(dt);ai(dt);drawMe();R.render(S,cam)});
 // drag to look around without a headset
 let yaw=0,pitch=0;addEventListener('pointermove',e=>{if(e.buttons&&!R.xr.isPresenting){yaw-=e.movementX*.005;pitch=Math.max(-1.2,Math.min(1.2,pitch-e.movementY*.005));cam.rotation.set(pitch,yaw,0,'YXZ')}});
 R.domElement.style.touchAction='none';
